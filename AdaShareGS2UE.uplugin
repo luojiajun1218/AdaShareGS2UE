@@ -1,0 +1,16 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "AdaShareGS2UE",
+  "Description": "Native C++ compressed bitstream and Gaussian Splatting 4DGS player for AdaShareGS.",
+  "Category": "Rendering",
+  "CreatedBy": "AdaShareGS / OpenSplat4D contributors",
+  "CanContainContent": false,
+  "IsBetaVersion": true,
+  "SupportedTargetPlatforms": ["Win64"],
+  "Modules": [
+    {"Name": "NanoGS", "Type": "Runtime", "LoadingPhase": "PostConfigInit", "PlatformAllowList": ["Win64"]},
+    {"Name": "AdaShareGSPlayer", "Type": "Runtime", "LoadingPhase": "Default", "PlatformAllowList": ["Win64"]}
+  ]
+}

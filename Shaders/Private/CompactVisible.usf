@@ -1,0 +1,55 @@
+// Deterministic compaction: retain original point order, including equal depths.
+#include "/Engine/Public/Platform.ush"
+#include "/Plugin/NanoGS/Private/GaussianDataTypes.ush"
+StructuredBuffer<FGaussianSplatViewData> ViewDataBuffer;
+uint SplatCount;
+#if WRITE_COMPACT
+StructuredBuffer<uint> BaseOffsets;
+RWStructuredBuffer<uint> DistanceBuffer;
+RWStructuredBuffer<uint> KeyBuffer;
+#else
+RWStructuredBuffer<uint> VisibleCounts;
+#endif
+groupshared uint Masks[8];
+[numthreads(256, 1, 1)]
+void MainCS(uint3 Group : SV_GroupID, uint3 Thread : SV_GroupThreadID)
+{
+	uint tid = Thread.x;
+	if (tid < 8) Masks[tid] = 0;
+	GroupMemoryBarrierWithGroupSync();
+	uint index = Group.x * 256 + tid;
+	bool valid = false;
+	float4 clipPos = 0;
+	if (index < SplatCount)
+	{
+		clipPos = ViewDataBuffer[index].ClipPosition;
+		valid = clipPos.w > 0;
+	}
+	if (valid) InterlockedOr(Masks[tid >> 5], 1u << (tid & 31));
+	GroupMemoryBarrierWithGroupSync();
+#if WRITE_COMPACT
+	if (valid)
+	{
+		uint rank = 0;
+		[unroll]
+		for (uint w = 0; w < 8; ++w)
+		{
+			uint mask = w < (tid >> 5) ? 0xFFFFFFFFu : (w == (tid >> 5) ? ((1u << (tid & 31)) - 1u) : 0u);
+			rank += countbits(Masks[w] & mask);
+		}
+		uint output = BaseOffsets[Group.x] + rank;
+		uint depth = asuint(clipPos.z / clipPos.w);
+		depth ^= (-(int)(depth >> 31)) | 0x80000000;
+		DistanceBuffer[output] = depth;
+		KeyBuffer[output] = index;
+	}
+#else
+	if (tid == 0)
+	{
+		uint count = 0;
+		[unroll]
+		for (uint w = 0; w < 8; ++w) count += countbits(Masks[w]);
+		VisibleCounts[Group.x] = count;
+	}
+#endif
+}

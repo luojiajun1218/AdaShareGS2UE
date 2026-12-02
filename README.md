@@ -27,4 +27,3 @@
 
 ## 自动化测试
 在 Session Frontend 运行 `AdaShareGS.Bridge`，包含 `AdaShareGS.Bridge.NativeBitstreamMatchesReference`（核对原生 C++ 解码器与 Linux 参考结果精度及每帧解码耗时）。
-
